@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Barrio — Hyper-Local Discovery</title>
+  <meta name="description" content="Interactive mobile prototype for Local Commerce in a Digital World: discover nearby independent shops through 15s reels, upfront prices, live crowd status, and a 3-Stop QR Passport." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="showcase-layout" id="showcase-layout">
+    <!-- Minimal Desktop Showcase Panel (Hidden on Mobile & Focus Mode) -->
+    <aside class="showcase-info" aria-label="Project overview and demo shortcuts">
+      <div class="showcase-eyebrow-row">
+        <span class="eyebrow-text" data-i18n="eyebrow">Local Commerce in a Digital World</span>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <span class="lang-sep">/</span>
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+        </div>
+      </div>
+
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#E05A3A"/>
+            <path d="M18 8.5C14.13 8.5 11 11.58 11 15.38C11 20.36 18 27.5 18 27.5C18 27.5 25 20.36 25 15.38C25 11.58 21.87 8.5 18 8.5Z" fill="#FAF8F6"/>
+            <circle cx="18" cy="15.1" r="2.8" fill="#E05A3A"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Barrio</h1>
+          <p class="brand-tagline" data-i18n="tagline">See what is inside your neighbourhood before you step inside.</p>
+        </div>
+      </div>
+
+      <p class="showcase-desc" data-i18n="showcaseDesc">
+        Interactive discovery prototype for young urban consumers (18–30). Replaces cold directories with a calm map-first feed, upfront prices, 15s unedited shop reels, and a 3-Stop QR Passport—with zero online checkout.
+      </p>
+
+      <div class="showcase-nav-block">
+        <span class="shortcut-label" data-i18n="quickJump">Jump to screen</span>
+        <div class="jump-pills">
+          <button type="button" class="demo-jump" data-jump="map" data-i18n="jumpMap">Explore</button>
+          <button type="button" class="demo-jump" data-jump="reels" data-i18n="jumpReels">Reels</button>
+          <button type="button" class="demo-jump" data-jump="passport" data-i18n="jumpPass">Passport</button>
+          <button type="button" class="demo-jump" data-jump="blend" data-i18n="jumpBlend">Route Blend</button>
+          <button type="button" class="demo-jump" data-jump="merchant" data-i18n="jumpMerchant">Merchant Setup</button>
+        </div>
+        <div class="quiet-actions">
+          <button type="button" class="text-action demo-jump" data-jump="qr" data-i18n="jumpQr">Scan Storefront QR</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="text-action" id="btn-focus-mode" data-i18n="focusView">Phone-only</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="text-action" id="btn-reset-desktop" data-i18n="resetDemo">Reset demo</button>
+        </div>
+      </div>
+
+      <footer class="team-credits">
+        Nuria Martínez Vázquez · Paula Escudero Rodríguez · Marcos Pérez Sánchez · Óscar Pato Sarmiento · Jazmín Borenstein Storey
+      </footer>
+    </aside>
+
+    <!-- Floating Exit Focus Mode Pill -->
+    <button type="button" class="exit-focus-pill hidden" id="btn-exit-focus">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>Project Info</span>
+    </button>
+
+    <!-- Smartphone Device Frame -->
+    <section class="phone-stage" aria-label="Barrio mobile application prototype">
+      <div class="phone-frame" id="phone-frame">
+        <!-- iOS-Style Status Bar -->
+        <div class="status-bar" aria-hidden="true">
+          <span class="status-time">19:40</span>
+          <div class="dynamic-island">
+            <span class="island-cam"></span>
+          </div>
+          <div class="status-icons">
+            <span class="sig-bars"><i></i><i></i><i></i><i></i></span>
+            <span class="status-5g">5G</span>
+            <span class="battery"><i></i></span>
+          </div>
+        </div>
+
+        <!-- App Viewport -->
+        <div class="app-viewport" id="app-viewport">
+          <!-- ==================== VIEW 1: FULL-BLEED MAP & LIST ==================== -->
+          <section class="app-view active" id="view-map" aria-label="Explore local shops">
+            <!-- Floating Top Search + Filter Overlay -->
+            <div class="map-floating-top">
+              <div class="floating-search-pill">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="shop-search" inputmode="search" placeholder="Your postal code or a shop…" enterkeyhint="search" autocomplete="off" />
+                <button type="button" class="search-clear-btn hidden" id="btn-clear-search" aria-label="Clear search">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+                <span class="pill-divider" aria-hidden="true"></span>
+                <button type="button" class="zone-dropdown-btn" id="btn-zone-toggle" aria-expanded="false" aria-label="Switch neighbourhood">
+                  <span id="current-zone-label">Moncloa</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+
+              <!-- Compact Zone Popover -->
+              <div class="zone-popover hidden" id="zone-popover" role="listbox" aria-label="Choose neighbourhood"></div>
+
+              <!-- Calm Single-Row Filter Strip -->
+              <div class="filter-strip" id="filter-strip"></div>
+
+              <!-- Active Route Pill Banner -->
+              <div class="active-route-banner hidden" id="active-route-banner">
+                <span id="active-route-title">Active Route</span>
+                <button type="button" class="route-banner-close" id="btn-clear-route" aria-label="Clear route">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Full-Bleed Real Interactive Map Canvas -->
+            <div class="map-container" id="map-container">
+              <div class="leaflet-map-canvas" id="leaflet-map"></div>
+
+              <!-- Apple-Maps-Style Zoom & Recenter Stack -->
+              <div class="map-controls-stack">
+                <div class="map-zoom-group">
+                  <button type="button" class="map-ctrl-btn" id="btn-zoom-in" aria-label="Zoom in">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+                  <button type="button" class="map-ctrl-btn" id="btn-zoom-out" aria-label="Zoom out">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+                </div>
+                <button type="button" class="map-recenter-btn" id="btn-recenter" aria-label="Use my location">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                </button>
+              </div>
+
+              <!-- Map Pin Bottom Preview Sheet -->
+              <div class="map-preview-sheet hidden" id="map-preview-sheet" role="region" aria-label="Selected shop preview"></div>
+            </div>
+
+            <!-- List View Container -->
+            <div class="list-container hidden" id="list-container"></div>
+
+            <!-- Floating Airbnb-style Map/List Switch -->
+            <button type="button" class="floating-view-toggle" id="btn-view-toggle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+              <span id="view-toggle-label">List</span>
+            </button>
+          </section>
+
+          <!-- ==================== VIEW 2: VISUAL DISCOVERY REELS ==================== -->
+          <section class="app-view" id="view-reels" aria-label="15 second shop reels">
+            <div class="reels-top-overlay">
+              <span class="reels-brand-pill">15s Unedited · 48h</span>
+              <div class="reels-top-actions">
+                <button type="button" class="reel-chip-btn active" id="btn-toggle-cc" title="Toggle subtitles">CC</button>
+                <button type="button" class="reel-chip-btn" id="btn-reel-prev" aria-label="Previous reel">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button type="button" class="reel-chip-btn" id="btn-reel-next" aria-label="Next reel">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="reels-feed" id="reels-feed"></div>
+          </section>
+
+          <!-- ==================== VIEW 3: 3-STOP PASSPORT ==================== -->
+          <section class="app-view scroll-view" id="view-passport" aria-label="3-Stop Neighbourhood Passport">
+            <div id="passport-content"></div>
+          </section>
+
+          <!-- ==================== VIEW 4: SOCIAL ROUTES & BLEND ==================== -->
+          <section class="app-view scroll-view" id="view-routes" aria-label="Social routes and friend wishlists">
+            <div id="routes-content"></div>
+          </section>
+
+          <!-- ==================== VIEW 5: LUCAS PROFILE & MERCHANT ==================== -->
+          <section class="app-view scroll-view" id="view-profile" aria-label="User profile and settings">
+            <div id="profile-content"></div>
+          </section>
+
+          <!-- ==================== CLEAN BOTTOM NAVIGATION ==================== -->
+          <nav class="bottom-nav" id="bottom-nav" aria-label="Main app navigation">
+            <button type="button" class="nav-tab active" data-tab="map">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span data-i18n="navExplore">Explore</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="reels">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polygon points="10 8.5 16 12 10 15.5 10 8.5"/></svg>
+              <span data-i18n="navReels">Reels</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="passport">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h4M14 14h3"/></svg>
+              <span data-i18n="navPass">Passport</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="routes">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/><circle cx="18" cy="5" r="2.5"/></svg>
+              <span data-i18n="navRoutes">Routes</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="profile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span data-i18n="navProfile">Profile</span>
+            </button>
+          </nav>
+
+          <!-- ==================== MODAL: SHOP FULL PROFILE ==================== -->
+          <div class="app-modal hidden" id="shop-modal" role="dialog" aria-modal="true" aria-label="Shop profile">
+            <div class="modal-backdrop" data-close="shop-modal"></div>
+            <div class="modal-sheet full-sheet" id="shop-modal-body"></div>
+          </div>
+
+          <!-- ==================== MODAL: INTERACTIVE QR SCANNER ==================== -->
+          <div class="app-modal hidden" id="qr-modal" role="dialog" aria-modal="true" aria-label="QR Storefront & Counter Simulator">
+            <div class="modal-backdrop" data-close="qr-modal"></div>
+            <div class="modal-sheet qr-sheet" id="qr-modal-body"></div>
+          </div>
+
+          <!-- ==================== MODAL: 5-MIN MERCHANT ONBOARDING ==================== -->
+          <div class="app-modal hidden" id="merchant-modal" role="dialog" aria-modal="true" aria-label="5-Minute Merchant Onboarding">
+            <div class="modal-backdrop" data-close="merchant-modal"></div>
+            <div class="modal-sheet merchant-sheet" id="merchant-modal-body"></div>
+          </div>
+
+          <!-- Toast & Confetti Layers -->
+          <div class="toast-container" id="toast-container" aria-live="polite"></div>
+          <canvas class="confetti-canvas" id="confetti-canvas" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/gmaps.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/location.js"></script>
+  <script src="js/realshops.js"></script>
+  <script src="js/gplaces.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/reels.js"></script>
+  <script src="js/passport.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
