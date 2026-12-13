@@ -236,6 +236,7 @@ window.BarrioApp.MapModule = (function () {
     map.on('moveend', function () {
       clearTimeout(realMoveT);
       realMoveT = setTimeout(function () {
+        if (realStatus === 'ok') drawRealShops(); // re-pick the closest pins for the new view
         loadRealView();
         if (map.getZoom() >= 15) loadGoogleNearby([map.getCenter().lat, map.getCenter().lng], 700);
       }, 450);
@@ -407,16 +408,8 @@ window.BarrioApp.MapModule = (function () {
       }
     }
 
-    // Muted commercial chains
+    // Chains are no longer drawn: the map only shows independents
     chainsLayer.clearLayers();
-    if (realStatus !== 'ok') zoneObj.chains.forEach(function (c) {
-      var icon = L.divIcon({
-        className: 'barrio-chain-icon',
-        html: '<div class="map-chain-marker">' + c.name + '</div>',
-        iconSize: [0, 0]
-      });
-      L.marker([c.lat, c.lng], { icon: icon, interactive: false }).addTo(chainsLayer);
-    });
 
     // User GPS beacon
     userLayer.clearLayers();
@@ -1355,6 +1348,7 @@ window.BarrioApp.MapModule = (function () {
     if (mc && map) {
       var z = map.getZoom();
       mc.classList.toggle('z-labels', z >= 16);
+      mc.classList.toggle('z-names', z >= 17);
       mc.classList.toggle('z-far', z < 15);
     }
   }
@@ -1423,22 +1417,35 @@ window.BarrioApp.MapModule = (function () {
     });
   }
 
+  // Pin budget: Barrio's own pins must stay findable among real shops
+  var MAX_REAL_PINS = 25;
+  var realDrawnKey = '';
+
   function drawRealShops() {
     if (!map || !realLayer) return;
-    realLayer.clearLayers();
-    if (!realEnabled()) return;
+    if (!realEnabled()) { realLayer.clearLayers(); realDrawnKey = ''; return; }
     var app = window.BarrioApp;
-    var view = map.getBounds().pad(0.25);
-    var z = map.getZoom();
-    var showFood = app.state.realFood !== false;
+    var view = map.getBounds().pad(0.1);
+    var mc = map.getCenter();
+    var center = [mc.lat, mc.lng];
+    var showFood = app.state.realFood === true; // bars & restaurants are opt-in
+    // Independents only (chains are counted in the legend, never drawn); featured first, then closest to the view centre
     var visible = realList().filter(function (r) {
+      if (r.chain) return false;
       if (!view.contains([r.lat, r.lng])) return false;
       if (r.food && !showFood) return false;
-      if (z < 15 && (r.chain || r.food)) return false;
       return true;
-    });
-    // Con el zoom lejos, prioriza las que encajan con Barrio para no saturar
-    if (z < 15 && visible.length > 450) visible = visible.filter(function (r) { return r.featured; }).concat(visible.filter(function (r) { return !r.featured; })).slice(0, 450);
+    }).map(function (r) {
+      return { r: r, d: app.distM(center, [r.lat, r.lng]) };
+    }).sort(function (a, b) {
+      if (!!a.r.featured !== !!b.r.featured) return a.r.featured ? -1 : 1;
+      return a.d - b.d;
+    }).slice(0, MAX_REAL_PINS).map(function (x) { return x.r; });
+    // Same set as on screen: keep the markers (and the active pin) as they are
+    var key = visible.map(function (r) { return r.id; }).join('|');
+    if (key === realDrawnKey) return;
+    realDrawnKey = key;
+    realLayer.clearLayers();
     visible.forEach(function (r) {
       var cls = 'real-pin' + (r.chain ? ' is-chain' : ' is-indie') + (r.featured && !r.chain ? ' is-feat' : '') + (r.food ? ' is-food' : '') + (r.source === 'google' ? ' is-google' : '');
       var icon = L.divIcon({
@@ -1501,7 +1508,7 @@ window.BarrioApp.MapModule = (function () {
         if (!btn) return;
         app.haptic(6);
         if (btn.getAttribute('data-lg') === 'food') {
-          app.state.realFood = app.state.realFood === false;
+          app.state.realFood = app.state.realFood !== true;
         } else {
           app.state.realOn = !realEnabled();
           if (realEnabled()) loadRealView();
@@ -1527,9 +1534,9 @@ window.BarrioApp.MapModule = (function () {
     } else {
       var c = viewCounts();
       html += '<span class="lg-item lg-indie"><i></i>' + c.indie + ' ' + app.t('tiendas', 'shops') + '</span>' +
-        '<span class="lg-item lg-chain"><i></i>' + c.chain + ' ' + app.t('cadenas', 'chains') + '</span>' +
+        '<span class="lg-item lg-chain">' + c.chain + ' ' + app.t('cadenas', 'chains') + '</span>' +
         (loading ? '<i class="cp-spinner lg-spin"></i>' : '');
-      var foodOn = app.state.realFood !== false;
+      var foodOn = app.state.realFood === true;
       foodBtn = '<button type="button" class="lg-food ' + (foodOn ? 'is-on' : '') + '" data-lg="food" aria-pressed="' + foodOn + '">' +
         '<i></i>' + (foodOn ? c.food + ' ' : '') + app.t('bares y restaurantes', 'bars & restaurants') + '</button>';
     }

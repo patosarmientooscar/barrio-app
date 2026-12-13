@@ -277,6 +277,32 @@
       });
     });
 
+    // Escape closes the topmost open layer (the search box keeps its own Escape handler)
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || (e.target && e.target.id === 'shop-search')) return;
+      var openModals = Array.prototype.filter.call(document.querySelectorAll('.app-modal'), function (m) {
+        return !m.classList.contains('hidden');
+      });
+      if (openModals.length) {
+        var bd = openModals[openModals.length - 1].querySelector('.modal-backdrop');
+        if (bd) bd.click();
+        return;
+      }
+      var zonePop = document.getElementById('zone-popover');
+      if (zonePop && !zonePop.classList.contains('hidden')) {
+        zonePop.classList.add('hidden');
+        var zoneBtn = document.getElementById('btn-zone-toggle');
+        if (zoneBtn) { zoneBtn.setAttribute('aria-expanded', 'false'); zoneBtn.focus(); }
+        return;
+      }
+      var realClose = document.querySelector('#real-card:not(.hidden) [data-rc="close"]');
+      if (realClose) { realClose.click(); return; }
+      if (app.state.tab === 'map' && app.state.selectedShopId) {
+        app.state.selectedShopId = null;
+        app.MapModule.render();
+      }
+    });
+
     document.querySelectorAll('.demo-jump').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var jump = btn.getAttribute('data-jump');

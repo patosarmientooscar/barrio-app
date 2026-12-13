@@ -31,7 +31,8 @@ window.BarrioApp.RealShops = (function () {
     'pepco', 'tedi', 'lizarran', 'la sureña', 'udon', 'ginos', 'tagliatella', 'la tagliatella', 'foodbox', 'goiko', 'taco bell'
   ];
 
-  var SKIP_TYPES = /^(vacant|yes|car|car_parts|car_repair|tyres|fuel|funeral_directors|pawnbroker|money_lender|lottery|betting|gambling|e-cigarette|storage_rental|trade|wholesale)$/;
+  // Not useful for indie discovery (supermarkets, phone/computer shops, laundries) and they flood the map
+  var SKIP_TYPES = /^(vacant|yes|car|car_parts|car_repair|tyres|fuel|funeral_directors|pawnbroker|money_lender|lottery|betting|gambling|e-cigarette|storage_rental|trade|wholesale|supermarket|mobile_phone|computer|electronics|laundry|dry_cleaning)$/;
 
   var LABELS = {
     cafe: ['Cafetería', 'Café'], bakery: ['Panadería', 'Bakery'], pastry: ['Pastelería', 'Pastry'], books: ['Librería', 'Books'],
@@ -67,9 +68,14 @@ window.BarrioApp.RealShops = (function () {
   }
 
   function isChain(tags) {
-    if (tags.brand || tags['brand:wikidata'] || tags['brand:wikipedia']) return true;
+    if (tags.brand || tags['brand:wikidata'] || tags['brand:wikipedia'] || tags['operator:wikidata']) return true;
     var n = (tags.name || '').toLowerCase().trim();
-    return CHAIN_NAMES.some(function (c) { return n === c || n.indexOf(c + ' ') === 0; });
+    var padded = ' ' + n + ' ';
+    return CHAIN_NAMES.some(function (c) {
+      if (n === c || n.indexOf(c + ' ') === 0) return true;
+      // Longer brand names also count as a whole word mid-name ("Supermercado El Corte Inglés")
+      return c.length >= 6 && padded.indexOf(' ' + c + ' ') !== -1;
+    });
   }
 
   function key(center, radius) {
