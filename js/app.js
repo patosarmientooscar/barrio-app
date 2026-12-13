@@ -6,8 +6,12 @@
 
   var I18N = {
     en: {
-      eyebrow: 'Local Commerce in a Digital World',
-      tagline: 'See what is inside your neighbourhood before you step inside.',
+      eyebrow: 'Audiovisual Design Thinking and Methodologies of Creativity',
+      tagline: 'Stop walking past your own neighbourhood. See what is inside before you step inside.',
+      stat1: 'think local businesses go unnoticed',
+      stat2: 'have discovered an unknown nearby business',
+      stat3: 'would probably or definitely use the app',
+      statFoot: 'Survey results · 61 respondents',
       showcaseDesc: 'Interactive discovery prototype for young urban consumers (18–30). Replaces cold directories with a calm map-first feed, upfront prices, 15s unedited shop reels, and a 3-Stop QR Passport—with zero online checkout.',
       quickJump: 'Jump to screen',
       jumpMap: 'Explore',
@@ -26,8 +30,12 @@
       navProfile: 'Profile'
     },
     es: {
-      eyebrow: 'Comercio Local en un Mundo Digital',
-      tagline: 'Mira qué hay dentro de tu barrio antes de cruzar la puerta.',
+      eyebrow: 'Audiovisual Design Thinking and Methodologies of Creativity',
+      tagline: 'Deja de pasar de largo por tu barrio. Mira qué hay dentro antes de entrar.',
+      stat1: 'cree que los comercios locales pasan desapercibidos',
+      stat2: 'ha descubierto un comercio cercano que no conocía',
+      stat3: 'usaría probablemente o seguro la app',
+      statFoot: 'Resultados de la encuesta · 61 participantes',
       showcaseDesc: 'Prototipo interactivo de descubrimiento para jóvenes urbanos (18–30). Sustituye directorios fríos por un mapa visual limpio, precios claros, reels de 15s sin editar y pasaporte QR de 3 paradas—sin venta online.',
       quickJump: 'Ir a pantalla',
       jumpMap: 'Explorar',
@@ -209,7 +217,7 @@
     canvas.width = canvas.offsetWidth || 374;
     canvas.height = canvas.offsetHeight || 740;
 
-    var colors = ['#E05A3A', '#1A1716', '#1F9D68', '#E09120'];
+    var colors = ['#f2735a', '#4b2a27', '#1F9D68', '#E09120'];
     var pieces = [];
     for (var i = 0; i < 65; i++) {
       pieces.push({
@@ -275,32 +283,6 @@
         if (targetId === 'shop-modal') app.ProfileModule.stopAudio();
         if (targetId) document.getElementById(targetId).classList.add('hidden');
       });
-    });
-
-    // Escape closes the topmost open layer (the search box keeps its own Escape handler)
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape' || (e.target && e.target.id === 'shop-search')) return;
-      var openModals = Array.prototype.filter.call(document.querySelectorAll('.app-modal'), function (m) {
-        return !m.classList.contains('hidden');
-      });
-      if (openModals.length) {
-        var bd = openModals[openModals.length - 1].querySelector('.modal-backdrop');
-        if (bd) bd.click();
-        return;
-      }
-      var zonePop = document.getElementById('zone-popover');
-      if (zonePop && !zonePop.classList.contains('hidden')) {
-        zonePop.classList.add('hidden');
-        var zoneBtn = document.getElementById('btn-zone-toggle');
-        if (zoneBtn) { zoneBtn.setAttribute('aria-expanded', 'false'); zoneBtn.focus(); }
-        return;
-      }
-      var realClose = document.querySelector('#real-card:not(.hidden) [data-rc="close"]');
-      if (realClose) { realClose.click(); return; }
-      if (app.state.tab === 'map' && app.state.selectedShopId) {
-        app.state.selectedShopId = null;
-        app.MapModule.render();
-      }
     });
 
     document.querySelectorAll('.demo-jump').forEach(function (btn) {

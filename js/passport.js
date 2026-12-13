@@ -44,7 +44,7 @@ window.BarrioApp.PassportModule = (function () {
         '<button type="button" class="reward-choice-btn ' + (isRedeemed ? 'redeemed' : '') + '" data-reward-id="' + rw.id + '" ' + (!unlocked ? 'disabled' : '') + '>' +
           '<div>' +
             '<div>' + rw.title + '</div>' +
-            '<div style="font-size:11.5px;color:#6D6763;font-weight:500;margin-top:2px;">' + rw.venue + '</div>' +
+            '<div style="font-size:11.5px;color:#7a5a5e;font-weight:500;margin-top:2px;">' + rw.venue + '</div>' +
           '</div>' +
           '<span class="reward-status-tag">' + (isRedeemed ? 'Active' : (unlocked ? 'Claim' : 'Locked')) + '</span>' +
         '</button>'
@@ -61,7 +61,7 @@ window.BarrioApp.PassportModule = (function () {
         '<div class="passport-card-head">' +
           '<div>' +
             '<h3>Madrid Indie Trail</h3>' +
-            '<span style="font-size:12px;color:#6D6763;">Zero purchase required to stamp</span>' +
+            '<span style="font-size:12px;color:#7a5a5e;">Zero purchase required to stamp</span>' +
           '</div>' +
           '<span class="passport-count-pill">' + Math.min(count, 3) + ' of 3</span>' +
         '</div>' +
@@ -115,7 +115,7 @@ window.BarrioApp.PassportModule = (function () {
     var rw = window.BarrioApp.DATA.passportRewards.find(function (r) { return r.id === rewardId; });
     if (!rw) return '';
     return (
-      '<div style="margin-top:12px;padding:12px;border-radius:12px;background:#1A1716;color:#fff;text-align:center;">' +
+      '<div style="margin-top:12px;padding:12px;border-radius:12px;background:#4b2a27;color:#fff;text-align:center;">' +
         '<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;opacity:0.7;">Show at Counter</div>' +
         '<div style="font-family:monospace;font-size:15px;font-weight:700;margin:4px 0;">' + rw.code + '</div>' +
         '<div style="font-size:11.5px;opacity:0.88;">' + rw.title + '</div>' +
@@ -162,7 +162,7 @@ window.BarrioApp.PassportModule = (function () {
         '<h3 style="margin:0;font-family:var(--font-display);font-size:19px;">Scan Shop QR</h3>' +
         '<button type="button" data-close="qr-modal" style="display:inline-flex;padding:4px;">' + SVG_CLOSE + '</button>' +
       '</div>' +
-      '<p style="margin:4px 0 0;font-size:12.5px;color:#6D6763;">Simulate scanning a window or counter sticker.</p>' +
+      '<p style="margin:4px 0 0;font-size:12.5px;color:#7a5a5e;">Simulate scanning a window or counter sticker.</p>' +
 
       '<div class="qr-viewfinder">' +
         '<div class="qr-frame-box">' +
@@ -171,11 +171,11 @@ window.BarrioApp.PassportModule = (function () {
         '</div>' +
       '</div>' +
 
-      '<label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#6D6763;margin-bottom:5px;">Select Shop Sticker</label>' +
+      '<label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#7a5a5e;margin-bottom:5px;">Select Shop Sticker</label>' +
       '<select id="qr-shop-select" class="merchant-input">' + shopOptions + '</select>' +
 
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-        '<button type="button" class="btn-soft" id="btn-sim-window-qr">Window QR<br><small style="font-weight:500;color:#6D6763;">Watch 15s reel</small></button>' +
+        '<button type="button" class="btn-soft" id="btn-sim-window-qr">Window QR<br><small style="font-weight:500;color:#7a5a5e;">Watch 15s reel</small></button>' +
         '<button type="button" class="btn-primary" id="btn-sim-counter-qr">Counter QR<br><small style="font-weight:500;opacity:0.9;">Stamp passport</small></button>' +
       '</div>';
 

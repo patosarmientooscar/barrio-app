@@ -22,6 +22,7 @@ window.BarrioApp.MapModule = (function () {
   var realStatus = 'idle';
   var realLastKey = null;
   var realMoveT = null;
+  var shadowed = {};
   var carouselKey = null;
   var carouselScrollLock = false;
   var suggestIdx = -1;
@@ -181,7 +182,7 @@ window.BarrioApp.MapModule = (function () {
     if (!mapEl) return;
 
     if (typeof L === 'undefined') {
-      mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#6D6763;font-size:13px;">Interactive map tiles require an active internet connection. Switch to List view below to browse all 8 shops.</div>';
+      mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#7a5a5e;font-size:13px;">Interactive map tiles require an active internet connection. Switch to List view below to browse all 8 shops.</div>';
       return;
     }
 
@@ -236,7 +237,6 @@ window.BarrioApp.MapModule = (function () {
     map.on('moveend', function () {
       clearTimeout(realMoveT);
       realMoveT = setTimeout(function () {
-        if (realStatus === 'ok') drawRealShops(); // re-pick the closest pins for the new view
         loadRealView();
         if (map.getZoom() >= 15) loadGoogleNearby([map.getCenter().lat, map.getCenter().lng], 700);
       }, 450);
@@ -298,11 +298,12 @@ window.BarrioApp.MapModule = (function () {
       if (st.zone !== 'all' && s.zone !== st.zone) return false;
       if (st.filter !== 'all') {
         if (st.filter === 'open' && !app.openInfo(s).open) return false;
+        else if (st.filter === 'promos' && !s.promo) return false;
         else if (st.filter === 'under15' && !s.under15) return false;
         else if (st.filter === 'student' && !s.studentDiscount) return false;
         else if (st.filter === 'quiet' && s.crowd !== 'quiet') return false;
         else if (st.filter === 'accessible' && s.accessibility.indexOf('Stroller OK') === -1 && s.accessibility.indexOf('Step-free') === -1) return false;
-        else if (['open', 'under15', 'student', 'quiet', 'accessible'].indexOf(st.filter) === -1) {
+        else if (['open', 'promos', 'under15', 'student', 'quiet', 'accessible'].indexOf(st.filter) === -1) {
           if (s.moodTags.indexOf(st.filter) === -1) return false;
         }
       }
@@ -350,9 +351,13 @@ window.BarrioApp.MapModule = (function () {
 
     // Filter strip
     var filterEl = document.getElementById('filter-strip');
+    var prevKind = null;
     filterEl.innerHTML = app.DATA.moodFilters.map(function (f) {
-      var lbl = f.id === 'open' ? app.t('Abierto ahora', 'Open now') : f.id === 'all' ? app.t('Todo', 'All Vibes') : f.label;
-      return '<button type="button" class="filter-pill ' + (f.id === st.filter ? 'active' : '') + '" data-filter="' + f.id + '">' + (f.id === 'open' ? '<i class="open-dot"></i>' : '') + lbl + '</button>';
+      var lbl = f.es ? app.t(f.es, f.label) : f.label;
+      var sep = f.kind === 'vibe' && prevKind === 'practical' ? '<span class="filter-sep" aria-hidden="true"></span>' : '';
+      prevKind = f.kind;
+      return sep + '<button type="button" class="filter-pill ' + (f.kind === 'vibe' ? 'is-vibe ' : '') + (f.id === st.filter ? 'active' : '') + '" data-filter="' + f.id + '">' +
+        (f.id === 'open' ? '<i class="open-dot"></i>' : f.id === 'promos' ? '<i class="promo-dot"></i>' : '') + lbl + '</button>';
     }).join('');
     filterEl.querySelectorAll('.filter-pill').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -408,8 +413,16 @@ window.BarrioApp.MapModule = (function () {
       }
     }
 
-    // Chains are no longer drawn: the map only shows independents
+    // Muted commercial chains
     chainsLayer.clearLayers();
+    if (realStatus !== 'ok') zoneObj.chains.forEach(function (c) {
+      var icon = L.divIcon({
+        className: 'barrio-chain-icon',
+        html: '<div class="map-chain-marker">' + c.name + '</div>',
+        iconSize: [0, 0]
+      });
+      L.marker([c.lat, c.lng], { icon: icon, interactive: false }).addTo(chainsLayer);
+    });
 
     // User GPS beacon
     userLayer.clearLayers();
@@ -435,7 +448,7 @@ window.BarrioApp.MapModule = (function () {
 
       if (routePts.length > 1) {
         L.polyline(routePts, { color: '#FFFFFF', weight: 6, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
-        L.polyline(routePts, { color: '#E05A3A', weight: 3.5, dashArray: '6 7', opacity: 0.96, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+        L.polyline(routePts, { color: '#f2735a', weight: 3.5, dashArray: '6 7', opacity: 0.96, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
         if (lastRouteKey !== routeKey) {
           lastRouteKey = routeKey;
           map.fitBounds(routePts, {
@@ -464,6 +477,7 @@ window.BarrioApp.MapModule = (function () {
             '<span class="pin-crowd-dot crowd-' + s.crowd + '"></span>' +
             '<span>' + (s.shortName || s.name.split(' ')[0]) + '</span>' +
             '<span class="pin-price">' + s.priceBracket + '</span>' +
+            (s.promo ? '<span class="pin-promo" title="Promo">%</span>' : '') +
           '</span>' +
         '</div>';
 
@@ -541,8 +555,10 @@ window.BarrioApp.MapModule = (function () {
                   '<p class="sc-meta">' + s.category + ' · ' + s.priceBracket + ' ' + s.avgSpend + '</p>' +
                   statusHtml(s) +
                   '<p class="sc-dist">' + SVG_WALK + '<span data-dist-for="' + s.id + '">' + app.walkShort(s) + '</span></p>' +
+                  (app.metroText([s.lat, s.lng]) ? '<p class="sc-metro"><i class="metro-m">M</i>' + app.metroText([s.lat, s.lng]) + '</p>' : '') +
                 '</div>' +
               '</div>' +
+              promoHtml(s) +
               '<div class="sc-actions">' +
                 '<a class="btn-soft sc-go" data-sc="go" href="' + app.directionsUrl(s) + '" target="_blank" rel="noopener">' + SVG_ROUTE + '<span>' + app.t('Cómo llegar', 'Directions') + '</span></a>' +
                 '<button type="button" class="btn-primary" data-sc="open">' + app.t('Precios y detalles', 'Prices & details') + '</button>' +
@@ -678,7 +694,7 @@ window.BarrioApp.MapModule = (function () {
     var app = window.BarrioApp;
     var listEl = document.getElementById('list-container');
     if (!shops.length) {
-      listEl.innerHTML = '<div class="surface-card tile-empty" style="text-align:center;padding:24px;"><strong>' + app.t('Ninguna tienda coincide con este filtro.', 'No indie spots match this filter.') + '</strong><p style="font-size:12.5px;color:#6D6763;margin:6px 0 0;">' + app.t('Cambia de barrio o borra la búsqueda.', 'Try switching neighbourhood or clearing search.') + '</p></div>';
+      listEl.innerHTML = '<div class="surface-card tile-empty" style="text-align:center;padding:24px;"><strong>' + app.t('Ninguna tienda coincide con este filtro.', 'No indie spots match this filter.') + '</strong><p style="font-size:12.5px;color:#7a5a5e;margin:6px 0 0;">' + app.t('Cambia de barrio o borra la búsqueda.', 'Try switching neighbourhood or clearing search.') + '</p></div>';
       return;
     }
     var origin = app.getOrigin();
@@ -696,7 +712,8 @@ window.BarrioApp.MapModule = (function () {
               '<span class="tile-badge"><i class="pin-crowd-dot crowd-' + s.crowd + '"></i>' + s.priceBracket + '</span>' +
               '<button type="button" class="tile-heart-btn ' + (isSaved ? 'saved' : '') + '" data-tile-save="' + s.id + '" aria-label="Save shop">' + SVG_HEART + '</button>' +
             '</div>' +
-            (s.studentDiscount ? '<span class="tile-perk-pill">' + app.t('Descuento estudiante', 'Student perk') + '</span>' : '') +
+            (s.promo ? '<span class="tile-perk-pill is-promo">' + (s.promo.type === 'sunset' ? 'Sunset finds' : 'Promo') + '</span>'
+              : s.studentDiscount ? '<span class="tile-perk-pill">' + app.t('Descuento estudiante', 'Student perk') + '</span>' : '') +
           '</div>' +
           '<div class="tile-info">' +
             '<h4 class="tile-title">' + s.name + '</h4>' +
@@ -1090,8 +1107,8 @@ window.BarrioApp.MapModule = (function () {
     if (!st.activePostalCode || !st.postalCenter) return;
     var ringR = { metro: 500, calle: 350, barrio: 750, cp: 700, lugar: 450 }[st.placeKind || 'cp'] || 700;
     L.circle(st.postalCenter, {
-      radius: ringR, color: '#E05A3A', weight: 1.5, opacity: 0.7, dashArray: '4 6',
-      fillColor: '#E05A3A', fillOpacity: 0.05, interactive: false, className: 'postal-area-ring'
+      radius: ringR, color: '#f2735a', weight: 1.5, opacity: 0.7, dashArray: '4 6',
+      fillColor: '#f2735a', fillOpacity: 0.05, interactive: false, className: 'postal-area-ring'
     }).addTo(postalLayer);
     L.marker(st.postalCenter, {
       interactive: false,
@@ -1348,7 +1365,6 @@ window.BarrioApp.MapModule = (function () {
     if (mc && map) {
       var z = map.getZoom();
       mc.classList.toggle('z-labels', z >= 16);
-      mc.classList.toggle('z-names', z >= 17);
       mc.classList.toggle('z-far', z < 15);
     }
   }
@@ -1379,7 +1395,7 @@ window.BarrioApp.MapModule = (function () {
     realStatus = realStatus === 'ok' ? 'ok' : 'loading';
     renderRealLegend(true);
     return RS.fetchAround(center, radius).then(function (list) {
-      list.forEach(function (r) { realShops[r.id] = r; });
+      list.forEach(function (r) { if (!shadowed[r.id]) realShops[r.id] = r; });
       var ids = Object.keys(realShops);
       if (ids.length > 1400) ids.slice(0, ids.length - 1400).forEach(function (id) { delete realShops[id]; });
       realStatus = 'ok';
@@ -1403,8 +1419,14 @@ window.BarrioApp.MapModule = (function () {
     var b = map.getBounds().pad(0.15);
     realStatus = realStatus === 'ok' ? 'ok' : 'loading';
     renderRealLegend(true);
-    RS.fetchBounds(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).then(function (res) {
-      res.list.forEach(function (r) { realShops[r.id] = r; });
+    var partial = function (list) {
+      list.forEach(function (r) { if (!shadowed[r.id]) realShops[r.id] = r; });
+      realStatus = 'ok';
+      drawRealShops();
+      renderRealLegend(true);
+    };
+    RS.fetchBounds(b.getSouth(), b.getWest(), b.getNorth(), b.getEast(), partial).then(function (res) {
+      res.list.forEach(function (r) { if (!shadowed[r.id]) realShops[r.id] = r; });
       var ids = Object.keys(realShops);
       if (ids.length > 6000) ids.slice(0, ids.length - 6000).forEach(function (id) { delete realShops[id]; });
       realStatus = 'ok';
@@ -1417,35 +1439,22 @@ window.BarrioApp.MapModule = (function () {
     });
   }
 
-  // Pin budget: Barrio's own pins must stay findable among real shops
-  var MAX_REAL_PINS = 25;
-  var realDrawnKey = '';
-
   function drawRealShops() {
     if (!map || !realLayer) return;
-    if (!realEnabled()) { realLayer.clearLayers(); realDrawnKey = ''; return; }
+    realLayer.clearLayers();
+    if (!realEnabled()) return;
     var app = window.BarrioApp;
-    var view = map.getBounds().pad(0.1);
-    var mc = map.getCenter();
-    var center = [mc.lat, mc.lng];
-    var showFood = app.state.realFood === true; // bars & restaurants are opt-in
-    // Independents only (chains are counted in the legend, never drawn); featured first, then closest to the view centre
+    var view = map.getBounds().pad(0.25);
+    var z = map.getZoom();
+    var showFood = app.state.realFood !== false;
     var visible = realList().filter(function (r) {
-      if (r.chain) return false;
       if (!view.contains([r.lat, r.lng])) return false;
       if (r.food && !showFood) return false;
+      if (z < 15 && (r.chain || r.food)) return false;
       return true;
-    }).map(function (r) {
-      return { r: r, d: app.distM(center, [r.lat, r.lng]) };
-    }).sort(function (a, b) {
-      if (!!a.r.featured !== !!b.r.featured) return a.r.featured ? -1 : 1;
-      return a.d - b.d;
-    }).slice(0, MAX_REAL_PINS).map(function (x) { return x.r; });
-    // Same set as on screen: keep the markers (and the active pin) as they are
-    var key = visible.map(function (r) { return r.id; }).join('|');
-    if (key === realDrawnKey) return;
-    realDrawnKey = key;
-    realLayer.clearLayers();
+    });
+    // Con el zoom lejos, prioriza las que encajan con Barrio para no saturar
+    if (z < 15 && visible.length > 450) visible = visible.filter(function (r) { return r.featured; }).concat(visible.filter(function (r) { return !r.featured; })).slice(0, 450);
     visible.forEach(function (r) {
       var cls = 'real-pin' + (r.chain ? ' is-chain' : ' is-indie') + (r.featured && !r.chain ? ' is-feat' : '') + (r.food ? ' is-food' : '') + (r.source === 'google' ? ' is-google' : '');
       var icon = L.divIcon({
@@ -1507,8 +1516,9 @@ window.BarrioApp.MapModule = (function () {
         var btn = e.target.closest('button');
         if (!btn) return;
         app.haptic(6);
+        if (btn.getAttribute('data-lg') === 'price') { togglePriceLegend(); return; }
         if (btn.getAttribute('data-lg') === 'food') {
-          app.state.realFood = app.state.realFood !== true;
+          app.state.realFood = app.state.realFood === false;
         } else {
           app.state.realOn = !realEnabled();
           if (realEnabled()) loadRealView();
@@ -1534,13 +1544,13 @@ window.BarrioApp.MapModule = (function () {
     } else {
       var c = viewCounts();
       html += '<span class="lg-item lg-indie"><i></i>' + c.indie + ' ' + app.t('tiendas', 'shops') + '</span>' +
-        '<span class="lg-item lg-chain">' + c.chain + ' ' + app.t('cadenas', 'chains') + '</span>' +
+        '<span class="lg-item lg-chain"><i></i>' + c.chain + ' ' + app.t('cadenas', 'chains') + '</span>' +
         (loading ? '<i class="cp-spinner lg-spin"></i>' : '');
-      var foodOn = app.state.realFood === true;
+      var foodOn = app.state.realFood !== false;
       foodBtn = '<button type="button" class="lg-food ' + (foodOn ? 'is-on' : '') + '" data-lg="food" aria-pressed="' + foodOn + '">' +
         '<i></i>' + (foodOn ? c.food + ' ' : '') + app.t('bares y restaurantes', 'bars & restaurants') + '</button>';
     }
-    html += '</button>' + foodBtn;
+    html += '</button>' + foodBtn + '<button type="button" class="lg-price" data-lg="price" aria-label="' + app.t('Qué significan €, €€ y €€€', 'What €, €€ and €€€ mean') + '">€ · €€ · €€€</button>';
     el.innerHTML = html;
     el.classList.toggle('is-off', !realEnabled());
   }
@@ -1574,6 +1584,7 @@ window.BarrioApp.MapModule = (function () {
       '<div class="rc-facts">' +
         '<span class="sc-dist">' + SVG_WALK + (mins > 35 ? app.fmtDist(dist) : mins + ' min · ' + app.fmtDist(dist)) + '</span>' +
         (r.address ? '<span class="rc-addr">' + escapeHtml(r.address) + '</span>' : '') +
+        (app.metroText([r.lat, r.lng]) ? '<span class="sc-metro"><i class="metro-m">M</i>' + app.metroText([r.lat, r.lng]) + '</span>' : '') +
         (hours ? '<span class="rc-hours">' + SVG_CLOCK + escapeHtml(hours) + '</span>' : '') +
       '</div>' +
       (app.GPlaces && app.GPlaces.enabled()
@@ -1789,6 +1800,7 @@ window.BarrioApp.MapModule = (function () {
             g.address = g.address || o.address;
             g.hours = g.hours || o.hours;
             delete realShops[id];
+            shadowed[id] = true;
           }
         });
         realShops[g.id] = g;
@@ -1826,7 +1838,7 @@ window.BarrioApp.MapModule = (function () {
         (photo ? '<figure class="rc-photo"><img src="' + photo + '" alt="" loading="eager" />' +
           (credit ? '<figcaption>' + app.t('Foto: ', 'Photo: ') + escapeHtml(credit) + '</figcaption>' : '') + '</figure>' : '') +
         '<div class="rc-g-row">' +
-          (d.rating ? '<span class="rc-rating"><b>' + d.rating.toFixed(1).replace('.', app.state.lang === 'es' ? ',' : '.') + '</b><span class="rc-stars">' + stars(d.rating) + '</span><small>(' + d.ratings + ')</small></span>' : '') +
+          (d.rating ? '<span class="rc-gnote">Google ' + d.rating.toFixed(1).replace('.', app.state.lang === 'es' ? ',' : '.') + ' · ' + d.ratings.toLocaleString(app.state.lang === 'es' ? 'es-ES' : 'en-GB') + app.t(' opiniones', ' reviews') + '</span>' : '') +
           (openTxt ? '<span class="sc-status ' + (d.open ? 'is-open' : 'is-closed') + '"><i></i>' + openTxt + '</span>' : '') +
           (price ? '<span class="rc-price">' + price + '</span>' : '') +
         '</div>' +
@@ -1846,6 +1858,44 @@ window.BarrioApp.MapModule = (function () {
         if (facts) facts.insertAdjacentHTML('beforeend', '<span class="rc-addr">' + escapeHtml(d.address.split(',').slice(0, 2).join(',')) + '</span>');
       }
     });
+  }
+
+  // Promo / Sunset finds en la tarjeta del carrusel
+  function promoHtml(s) {
+    var app = window.BarrioApp;
+    var p = app.promoInfo(s);
+    if (!p) return '';
+    var lbl = p.type === 'sunset' ? 'Sunset finds' : p.type === 'quiet' ? app.t('Hora tranquila', 'Quiet hour') : 'Promo';
+    return '<div class="sc-promo ' + (p.active ? 'is-live' : '') + '">' +
+      '<span class="sc-promo-tag">' + lbl + (p.when ? ' · ' + p.when : '') + (p.active && p.when ? ' · ' + app.t('ahora', 'now') : '') + '</span>' +
+      '<span class="sc-promo-text">' + escapeHtml(p.text.replace(/^[^:]{3,24}:\s*/, '')) + '</span>' +
+    '</div>';
+  }
+
+  // Leyenda de precios del dossier: € < 15 · €€ 15–40 · €€€ > 40
+  function togglePriceLegend() {
+    var app = window.BarrioApp;
+    var el = document.getElementById('price-legend');
+    if (el) { el.remove(); return; }
+    el = document.createElement('div');
+    el.id = 'price-legend';
+    el.className = 'price-legend';
+    el.innerHTML =
+      '<p class="pl-title">' + app.t('Cuánto te vas a gastar', 'What you’ll spend') + '</p>' +
+      '<div class="pl-row"><b>€</b><span>' + app.t('menos de 15 €', 'under €15') + '</span></div>' +
+      '<div class="pl-row"><b>€€</b><span>15–40 €</span></div>' +
+      '<div class="pl-row"><b>€€€</b><span>' + app.t('más de 40 €', 'over €40') + '</span></div>' +
+      '<p class="pl-note">' + app.t('Gasto medio por visita, para que no entres a ciegas.', 'Average spend per visit, so you never walk in blind.') + '</p>';
+    document.querySelector('.map-floating-top').appendChild(el);
+    setTimeout(function () {
+      document.addEventListener('click', function close(e) {
+        if (!e.target.closest('#price-legend') && !e.target.closest('[data-lg="price"]')) {
+          var x = document.getElementById('price-legend');
+          if (x) x.remove();
+          document.removeEventListener('click', close);
+        }
+      });
+    }, 0);
   }
 
   return {

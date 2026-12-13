@@ -11,7 +11,8 @@ window.BarrioApp.DATA = {
     role: 'University student & young professional',
     city: 'Madrid',
     bio: 'Uses TikTok, Instagram & Maps daily. Wants transparent prices, real vibe checks, and walkable indie spots near Moncloa & home.',
-    defaultMoods: ['Cosy Study Spot', 'Vinyl & Indie', 'Under €15', 'Minimalist']
+    defaultMoods: ['Cosy Study Spot', 'Vinyl & Indie', 'Zines & Prints', 'Minimalist'],
+    quote: 'I would love to support local spots but if I can’t see what they sell or how much it costs before actually going there, they practically don’t exist to me.'
   },
 
   zones: [
@@ -82,22 +83,36 @@ window.BarrioApp.DATA = {
     }
   ],
 
+  // Filtros prácticos + las 15 vibes estándar del dossier (tope de 15 para evitar el caos de hashtags)
   moodFilters: [
-    { id: 'all', label: 'All Vibes', icon: 'sparkles' },
-    { id: 'open', label: 'Open now', icon: 'clock' },
-    { id: 'under15', label: 'Under €15', icon: 'tag' },
-    { id: 'student', label: 'Student Perk', icon: 'graduation' },
-    { id: 'quiet', label: 'Quiet Now', icon: 'leaf' },
-    { id: 'Cosy Study Spot', label: 'Cosy Study Spot', icon: 'coffee' },
-    { id: 'Y2K & Thrift', label: 'Y2K & Thrift', icon: 'shirt' },
-    { id: 'Vinyl & Indie', label: 'Vinyl & Indie', icon: 'disc' },
-    { id: 'Handmade Craft', label: 'Handmade Craft', icon: 'palette' },
-    { id: 'accessible', label: 'Stroller / Step-Free', icon: 'heart' }
+    { id: 'all', label: 'All Vibes', es: 'Todo', kind: 'practical' },
+    { id: 'open', label: 'Open now', es: 'Abierto ahora', kind: 'practical' },
+    { id: 'promos', label: 'Promos', es: 'Promos', kind: 'practical' },
+    { id: 'under15', label: 'Under €15', es: 'Menos de 15 €', kind: 'practical' },
+    { id: 'student', label: 'Student Perk', es: 'Descuento estudiante', kind: 'practical' },
+    { id: 'quiet', label: 'Quiet Now', es: 'Tranquilo ahora', kind: 'practical' },
+    { id: 'accessible', label: 'Stroller / Step-Free', es: 'Carrito / sin escalones', kind: 'practical' },
+    { id: 'Cosy Study Spot', label: 'Cosy Study Spot', kind: 'vibe' },
+    { id: 'Minimalist', label: 'Minimalist', kind: 'vibe' },
+    { id: 'Y2K & Thrift', label: 'Y2K & Thrift', kind: 'vibe' },
+    { id: 'Vinyl & Indie', label: 'Vinyl & Indie', kind: 'vibe' },
+    { id: 'Handmade Craft', label: 'Handmade Craft', kind: 'vibe' },
+    { id: 'Dark Academia', label: 'Dark Academia', kind: 'vibe' },
+    { id: 'Cozy Grandpa', label: 'Cozy Grandpa', kind: 'vibe' },
+    { id: 'Zero-Waste', label: 'Zero-Waste', kind: 'vibe' },
+    { id: 'Dog-Friendly', label: 'Dog-Friendly', kind: 'vibe' },
+    { id: 'Queer Safe Space', label: 'Queer Safe Space', kind: 'vibe' },
+    { id: 'Live DJ Sets', label: 'Live DJ Sets', kind: 'vibe' },
+    { id: 'Zines & Prints', label: 'Zines & Prints', kind: 'vibe' },
+    { id: 'Morning Ritual', label: 'Morning Ritual', kind: 'vibe' },
+    { id: 'Active & Local', label: 'Active & Local', kind: 'vibe' },
+    { id: 'Creative Gifts', label: 'Creative Gifts', kind: 'vibe' }
   ],
 
   shops: [
     {
       id: 'bruma-coffee',
+      promo: { type: 'quiet', from: '15:00', to: '17:00', en: 'Quiet hour: filter coffee + pastry €2.50', es: 'Hora tranquila: café de filtro + bollo 2,50 €' },
       name: 'Bruma Coffee Lab',
       shortName: 'Bruma',
       category: 'Coffee',
@@ -120,7 +135,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Metro Moncloa',
       address: 'C/ de Fernando el Católico, 14',
       accessibility: ['Step-free', 'Free Wi-Fi', 'Stroller OK', 'Dog-friendly'],
-      moodTags: ['Cosy Study Spot', 'Minimalist', 'Student Friendly'],
+      moodTags: ['Cosy Study Spot', 'Minimalist', 'Dog-Friendly', 'Morning Ritual'],
       firstVisitPerk: 'Free indie sticker + €1 off first oat latte',
       savedByFriends: ['nuria', 'paula'],
       owner: {
@@ -159,6 +174,7 @@ window.BarrioApp.DATA = {
     },
     {
       id: 'libreria-nube',
+      promo: { type: 'deal', en: '3 zines for €10', es: '3 fanzines por 10 €' },
       name: 'Librería Nube',
       shortName: 'Nube',
       category: 'Books',
@@ -181,7 +197,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Metro Argüelles',
       address: 'C/ de Gaztambide, 29',
       accessibility: ['Step-free', 'Stroller OK', 'Dog-friendly'],
-      moodTags: ['Dark Academia', 'Cosy Study Spot', 'Creative Gifts'],
+      moodTags: ['Dark Academia', 'Zines & Prints', 'Cosy Study Spot', 'Queer Safe Space'],
       firstVisitPerk: 'Free hand-printed bookmark with 1st visit scan',
       savedByFriends: ['paula', 'susana'],
       owner: {
@@ -220,6 +236,7 @@ window.BarrioApp.DATA = {
     },
     {
       id: 'la-miga-bakery',
+      promo: { type: 'sunset', from: '19:00', to: '20:30', en: 'Sunset finds: today’s pastries half price', es: 'Sunset finds: bollería del día a mitad de precio' },
       name: 'La Miga Obradora',
       shortName: 'La Miga',
       category: 'Bakery',
@@ -242,7 +259,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Metro Argüelles',
       address: 'C/ de Meléndez Valdés, 41',
       accessibility: ['Step-free', 'Stroller OK'],
-      moodTags: ['Under €10', 'Warm & Artisanal', 'Morning Ritual'],
+      moodTags: ['Morning Ritual', 'Cozy Grandpa', 'Zero-Waste'],
       firstVisitPerk: 'Complimentary mini sourdough brioche on scan',
       savedByFriends: ['paula', 'alvaro'],
       owner: {
@@ -303,7 +320,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Metro Islas Filipinas',
       address: 'C/ de Andrés Mellado, 18',
       accessibility: ['Step-free', 'Free Wi-Fi'],
-      moodTags: ['Handmade Craft', 'Minimalist', 'Creative Gifts'],
+      moodTags: ['Zines & Prints', 'Handmade Craft', 'Minimalist', 'Creative Gifts'],
       firstVisitPerk: 'Free Japanese washi tape sample roll',
       savedByFriends: ['susana', 'nuria'],
       owner: {
@@ -342,6 +359,7 @@ window.BarrioApp.DATA = {
     },
     {
       id: 'hilo-sur-vintage',
+      promo: { type: 'sunset', from: '19:00', to: '20:30', en: 'Sunset finds: sample pieces −50%', es: 'Sunset finds: prendas de muestra −50 %' },
       name: 'Hilo Sur Vintage',
       shortName: 'Hilo Sur',
       category: 'Vintage',
@@ -364,7 +382,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Pl. Dos de Mayo',
       address: 'C/ de Velarde, 11',
       accessibility: ['Dog-friendly', 'Step-free'],
-      moodTags: ['Y2K & Thrift', 'Curated Denim', 'Music & Vibe'],
+      moodTags: ['Y2K & Thrift', 'Zero-Waste', 'Queer Safe Space'],
       firstVisitPerk: 'Free vintage band pin + 10% student code',
       savedByFriends: ['jorge', 'nuria'],
       owner: {
@@ -403,6 +421,7 @@ window.BarrioApp.DATA = {
     },
     {
       id: 'aguja-surco-vinyl',
+      promo: { type: 'deal', en: 'Fridays: −15% on used vinyl', es: 'Viernes: −15 % en vinilos de segunda mano' },
       name: 'Aguja & Surco Records',
       shortName: 'Aguja',
       category: 'Vinyl',
@@ -425,7 +444,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Metro Tribunal',
       address: 'C/ de San Vicente Ferrer, 34',
       accessibility: ['Dog-friendly', 'Listening Booth'],
-      moodTags: ['Vinyl & Indie', 'Live DJ Sets', 'Late Hours'],
+      moodTags: ['Vinyl & Indie', 'Live DJ Sets', 'Cozy Grandpa'],
       firstVisitPerk: 'Free 7-inch local indie single sticker pack',
       savedByFriends: ['jorge', 'david'],
       owner: {
@@ -547,7 +566,7 @@ window.BarrioApp.DATA = {
       landmark: 'Near Gran Vía Majadahonda',
       address: 'C/ del Doctor Bastos, 6 (Majadahonda)',
       accessibility: ['Step-free', 'Water Refill', 'Bag Drop'],
-      moodTags: ['Active & Local', 'Minimalist', 'Community Run'],
+      moodTags: ['Active & Local', 'Morning Ritual', 'Dog-Friendly'],
       firstVisitPerk: 'Free natural energy bar + free bag drop on runs',
       savedByFriends: ['alvaro', 'david'],
       owner: {
@@ -627,7 +646,7 @@ window.BarrioApp.DATA = {
       avatarColor: '#D97B29',
       initials: 'PE',
       vibe: 'Bakeries, Books & Walking Routes',
-      preferredMoods: ['Cosy Study Spot', 'Under €10', 'Dark Academia'],
+      preferredMoods: ['Cosy Study Spot', 'Zines & Prints', 'Dark Academia'],
       savedShopIds: ['la-miga-bakery', 'libreria-nube', 'bruma-coffee'],
       note: '“Sunday morning loop: cardamom knot at La Miga then browsing Nube!”'
     },

@@ -83,10 +83,10 @@ window.BarrioApp.SocialModule = (function () {
         '<article class="route-card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
             '<div class="route-thumbs-stack">' + thumbs + '</div>' +
-            '<span style="font-size:11.5px;font-weight:600;color:#6D6763;">' + r.duration + ' · ' + r.budget + '</span>' +
+            '<span style="font-size:11.5px;font-weight:600;color:#7a5a5e;">' + r.duration + ' · ' + r.budget + '</span>' +
           '</div>' +
           '<h4 style="margin:0 0 4px;font-family:var(--font-display);font-size:16.5px;">' + r.title + '</h4>' +
-          '<p style="margin:0;font-size:12.5px;color:#6D6763;line-height:1.45;">' + r.description + '</p>' +
+          '<p style="margin:0;font-size:12.5px;color:#7a5a5e;line-height:1.45;">' + r.description + '</p>' +
           '<div class="route-stops-line">' + stopNames + '</div>' +
           '<button type="button" class="btn-soft" data-launch-route="' + r.id + '" style="width:100%;">' + SVG_MAP + '<span>View route on map</span></button>' +
         '</article>'
@@ -118,7 +118,7 @@ window.BarrioApp.SocialModule = (function () {
             '<img src="' + s.image + '" alt="' + s.name + '" />' +
             '<div style="flex:1;min-width:0;">' +
               '<div style="font-size:13px;font-weight:700;">' + (idx + 1) + '. ' + s.name + '</div>' +
-              '<div style="font-size:11.5px;color:#6D6763;">' + s.priceBracket + ' · ' + s.avgSpend + ' · ' + window.BarrioApp.walkText(s) + '</div>' +
+              '<div style="font-size:11.5px;color:#7a5a5e;">' + s.priceBracket + ' · ' + s.avgSpend + ' · ' + window.BarrioApp.walkText(s) + '</div>' +
             '</div>' +
           '</div>'
         );
@@ -138,7 +138,7 @@ window.BarrioApp.SocialModule = (function () {
     return (
       '<div class="blend-hero-card">' +
         '<div class="blend-pair-avatars">' +
-          '<span class="avatar-circle" style="background:#E05A3A;">L</span>' +
+          '<span class="avatar-circle" style="background:#f2735a;">L</span>' +
           '<span class="avatar-circle" style="background:' + selectedFriend.avatarColor + ';">' + selectedFriend.initials + '</span>' +
         '</div>' +
         '<h3 style="margin:0 0 4px;font-family:var(--font-display);font-size:19px;">Route Blend</h3>' +
@@ -163,13 +163,13 @@ window.BarrioApp.SocialModule = (function () {
               '<img src="' + s.image + '" alt="' + s.name + '" />' +
               '<div style="flex:1;min-width:0;">' +
                 '<div style="font-size:13.5px;font-weight:700;">' + s.name + '</div>' +
-                '<div style="font-size:12px;color:#6D6763;">' + s.category + ' · ' + s.priceBracket + ' · ' + window.BarrioApp.walkText(s) + '</div>' +
+                '<div style="font-size:12px;color:#7a5a5e;">' + s.category + ' · ' + s.priceBracket + ' · ' + window.BarrioApp.walkText(s) + '</div>' +
               '</div>' +
-              '<span style="font-size:12px;font-weight:600;color:#6D6763;">Open</span>' +
+              '<span style="font-size:12px;font-weight:600;color:#7a5a5e;">Open</span>' +
             '</div>'
           );
         }).join('')
-      : '<p style="margin:0;font-size:12.5px;color:#6D6763;">Save any shop from the map or 15s reels to build your list.</p>';
+      : '<p style="margin:0;font-size:12.5px;color:#7a5a5e;">Save any shop from the map or 15s reels to build your list.</p>';
 
     var friendRows = selectedFriend.savedShopIds.map(function (id) {
       var s = app.getShop(id);
@@ -179,7 +179,7 @@ window.BarrioApp.SocialModule = (function () {
           '<img src="' + s.image + '" alt="' + s.name + '" />' +
           '<div style="flex:1;min-width:0;">' +
             '<div style="font-size:13.5px;font-weight:700;">' + s.name + '</div>' +
-            '<div style="font-size:12px;color:#6D6763;">' + s.category + ' · ' + s.avgSpend + '</div>' +
+            '<div style="font-size:12px;color:#7a5a5e;">' + s.category + ' · ' + s.avgSpend + '</div>' +
           '</div>' +
         '</div>'
       );
@@ -193,9 +193,9 @@ window.BarrioApp.SocialModule = (function () {
       '<div class="surface-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
           '<strong style="font-size:13.5px;">' + selectedFriend.name + '’s Picks</strong>' +
-          '<span style="font-size:11.5px;color:#6D6763;">' + selectedFriend.handle + '</span>' +
+          '<span style="font-size:11.5px;color:#7a5a5e;">' + selectedFriend.handle + '</span>' +
         '</div>' +
-        '<p style="margin:0 0 8px;font-size:12px;color:#6D6763;">' + selectedFriend.note + '</p>' +
+        '<p style="margin:0 0 8px;font-size:12px;color:#7a5a5e;">' + selectedFriend.note + '</p>' +
         friendRows +
       '</div>'
     );

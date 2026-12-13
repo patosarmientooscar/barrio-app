@@ -9,7 +9,9 @@ window.BarrioApp = window.BarrioApp || {};
 window.BarrioApp.RealShops = (function () {
   var ENDPOINTS = [
     'https://overpass-api.de/api/interpreter',
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter'
   ];
   var RADIUS = 900;
   var AMENITIES = '^(cafe|ice_cream|restaurant|bar|pub|fast_food|marketplace|bookcase|studio|arts_centre)$';
@@ -31,8 +33,7 @@ window.BarrioApp.RealShops = (function () {
     'pepco', 'tedi', 'lizarran', 'la sureña', 'udon', 'ginos', 'tagliatella', 'la tagliatella', 'foodbox', 'goiko', 'taco bell'
   ];
 
-  // Not useful for indie discovery (supermarkets, phone/computer shops, laundries) and they flood the map
-  var SKIP_TYPES = /^(vacant|yes|car|car_parts|car_repair|tyres|fuel|funeral_directors|pawnbroker|money_lender|lottery|betting|gambling|e-cigarette|storage_rental|trade|wholesale|supermarket|mobile_phone|computer|electronics|laundry|dry_cleaning)$/;
+  var SKIP_TYPES = /^(vacant|yes|car|car_parts|car_repair|tyres|fuel|funeral_directors|pawnbroker|money_lender|lottery|betting|gambling|e-cigarette|storage_rental|trade|wholesale)$/;
 
   var LABELS = {
     cafe: ['Cafetería', 'Café'], bakery: ['Panadería', 'Bakery'], pastry: ['Pastelería', 'Pastry'], books: ['Librería', 'Books'],
@@ -68,14 +69,9 @@ window.BarrioApp.RealShops = (function () {
   }
 
   function isChain(tags) {
-    if (tags.brand || tags['brand:wikidata'] || tags['brand:wikipedia'] || tags['operator:wikidata']) return true;
+    if (tags.brand || tags['brand:wikidata'] || tags['brand:wikipedia']) return true;
     var n = (tags.name || '').toLowerCase().trim();
-    var padded = ' ' + n + ' ';
-    return CHAIN_NAMES.some(function (c) {
-      if (n === c || n.indexOf(c + ' ') === 0) return true;
-      // Longer brand names also count as a whole word mid-name ("Supermercado El Corte Inglés")
-      return c.length >= 6 && padded.indexOf(' ' + c + ' ') !== -1;
-    });
+    return CHAIN_NAMES.some(function (c) { return n === c || n.indexOf(c + ' ') === 0; });
   }
 
   function key(center, radius) {
@@ -92,22 +88,42 @@ window.BarrioApp.RealShops = (function () {
       ');out center tags ' + (radius > 1100 ? 450 : 300) + ';';
   }
 
-  function tryFetch(q, i) {
-    if (i >= ENDPOINTS.length) return Promise.reject(new Error('overpass unavailable'));
-    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
-    return fetch(ENDPOINTS[i], {
-      method: 'POST',
-      body: 'data=' + encodeURIComponent(q),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (r) {
-      clearTimeout(t);
-      if (!r.ok) throw new Error('http ' + r.status);
-      return r.json();
-    }).catch(function () {
-      clearTimeout(t);
-      return tryFetch(q, i + 1);
+  // Una petición cada vez (Overpass limita por IP) y reintentos con espera y servidores alternativos
+  var queue = Promise.resolve();
+  var cooldownUntil = 0;
+  function tryFetch(q, i, attempt) {
+    var run = function () { return doFetch(q, i || 0, attempt || 0); };
+    var p = queue.then(run, run);
+    queue = p.catch(function () {});
+    return p;
+  }
+
+  function doFetch(q, i, attempt) {
+    if (i >= ENDPOINTS.length) {
+      if (attempt < 1) {
+        // Todos ocupados: espera y vuelve a empezar una vez
+        return new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return doFetch(q, 0, attempt + 1); });
+      }
+      return Promise.reject(new Error('overpass unavailable'));
+    }
+    var wait = Math.max(0, cooldownUntil - Date.now());
+    return new Promise(function (r) { setTimeout(r, wait); }).then(function () {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+      return fetch(ENDPOINTS[i], {
+        method: 'POST',
+        body: 'data=' + encodeURIComponent(q),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        clearTimeout(t);
+        if (r.status === 429) cooldownUntil = Date.now() + 2500;
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }).catch(function () {
+        clearTimeout(t);
+        return doFetch(q, i + 1, attempt);
+      });
     });
   }
 
@@ -174,39 +190,91 @@ window.BarrioApp.RealShops = (function () {
     return Math.floor(lat / TILE) + ':' + Math.floor(lng / TILE);
   }
 
-  function fetchBounds(s, w, n, e) {
+  // Caché en el navegador (datos abiertos de OSM): 7 días por casilla
+  var STORE_DAYS = 7;
+  function loadStored(id) {
+    try {
+      var raw = localStorage.getItem('barrio_osm_' + id);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (Date.now() - o.t > STORE_DAYS * 864e5) { localStorage.removeItem('barrio_osm_' + id); return null; }
+      return o.l;
+    } catch (e) { return null; }
+  }
+  function saveStored(id, list) {
+    try { localStorage.setItem('barrio_osm_' + id, JSON.stringify({ t: Date.now(), l: list })); }
+    catch (e) {
+      // Sin espacio: borra casillas antiguas y sigue
+      try { Object.keys(localStorage).filter(function (k) { return k.indexOf('barrio_osm_') === 0; }).slice(0, 40).forEach(function (k) { localStorage.removeItem(k); }); } catch (e2) {}
+    }
+  }
+
+  function fetchChunk(chunk) {
+    var la0 = Math.min.apply(null, chunk.map(function (t) { return t[0]; }));
+    var la1 = Math.max.apply(null, chunk.map(function (t) { return t[0]; }));
+    var lo0 = Math.min.apply(null, chunk.map(function (t) { return t[1]; }));
+    var lo1 = Math.max.apply(null, chunk.map(function (t) { return t[1]; }));
+    var bb = '(' + (la0 * TILE).toFixed(4) + ',' + (lo0 * TILE).toFixed(4) + ',' + ((la1 + 1) * TILE).toFixed(4) + ',' + ((lo1 + 1) * TILE).toFixed(4) + ')';
+    var q = '[out:json][timeout:20];(' +
+      'nwr["shop"]["name"]' + bb + ';' +
+      'nwr["amenity"~"' + AMENITIES + '"]["name"]' + bb + ';' +
+      'nwr["craft"]["name"]' + bb + ';' +
+      ');out center tags 1500;';
+    var p = tryFetch(q, 0).then(function (json) {
+      var list = parse(json);
+      var byTile = {};
+      chunk.forEach(function (t) { byTile[t[0] + ':' + t[1]] = []; });
+      list.forEach(function (r) {
+        var id = tileId(r.lat, r.lng);
+        if (byTile[id]) byTile[id].push(r);
+      });
+      Object.keys(byTile).forEach(function (id) {
+        tileCache[id] = byTile[id];
+        saveStored(id, byTile[id]);
+      });
+    }).finally(function () {
+      chunk.forEach(function (t) { delete tileInflight[t[0] + ':' + t[1]]; });
+    });
+    chunk.forEach(function (t) { tileInflight[t[0] + ':' + t[1]] = p; });
+    return p;
+  }
+
+  // onPartial(list) se llama cada vez que llega un trozo, para pintar sin esperar a todo
+  function fetchBounds(s, w, n, e, onPartial) {
     var tiles = [];
     for (var la = Math.floor(s / TILE); la <= Math.floor(n / TILE); la++) {
       for (var lo = Math.floor(w / TILE); lo <= Math.floor(e / TILE); lo++) tiles.push([la, lo]);
     }
-    if (tiles.length > 30) return Promise.resolve({ list: [], tooBig: true });
-    var missing = tiles.filter(function (t) { var id = t[0] + ':' + t[1]; return !tileCache[id] && !tileInflight[id]; });
-    var waiting = tiles.map(function (t) { return tileInflight[t[0] + ':' + t[1]]; }).filter(Boolean);
-    if (!missing.length) {
-      return Promise.all(waiting).then(function () { return { list: collect(tiles), tooBig: false }; });
-    }
-    var la0 = Math.min.apply(null, missing.map(function (t) { return t[0]; }));
-    var la1 = Math.max.apply(null, missing.map(function (t) { return t[0]; }));
-    var lo0 = Math.min.apply(null, missing.map(function (t) { return t[1]; }));
-    var lo1 = Math.max.apply(null, missing.map(function (t) { return t[1]; }));
-    var bb = '(' + (la0 * TILE).toFixed(4) + ',' + (lo0 * TILE).toFixed(4) + ',' + ((la1 + 1) * TILE).toFixed(4) + ',' + ((lo1 + 1) * TILE).toFixed(4) + ')';
-    var q = '[out:json][timeout:25];(' +
-      'nwr["shop"]["name"]' + bb + ';' +
-      'nwr["amenity"~"' + AMENITIES + '"]["name"]' + bb + ';' +
-      'nwr["craft"]["name"]' + bb + ';' +
-      ');out center tags 2500;';
-    var p = tryFetch(q, 0).then(function (json) {
-      var list = parse(json);
-      missing.forEach(function (t) { tileCache[t[0] + ':' + t[1]] = []; });
-      list.forEach(function (r) {
-        var id = tileId(r.lat, r.lng);
-        if (tileCache[id]) tileCache[id].push(r);
-      });
-    }).finally(function () {
-      missing.forEach(function (t) { delete tileInflight[t[0] + ':' + t[1]]; });
+    if (tiles.length > 36) return Promise.resolve({ list: [], tooBig: true });
+    tiles.forEach(function (t) {
+      var id = t[0] + ':' + t[1];
+      if (!tileCache[id]) { var st = loadStored(id); if (st) tileCache[id] = st; }
     });
-    missing.forEach(function (t) { tileInflight[t[0] + ':' + t[1]] = p; });
-    return Promise.all(waiting.concat([p])).then(function () { return { list: collect(tiles), tooBig: false }; });
+    var cLat = (s + n) / 2 / TILE, cLng = (w + e) / 2 / TILE;
+    var missing = tiles.filter(function (t) { var id = t[0] + ':' + t[1]; return !tileCache[id] && !tileInflight[id]; })
+      .sort(function (a, b) {
+        return (Math.pow(a[0] + 0.5 - cLat, 2) + Math.pow(a[1] + 0.5 - cLng, 2)) - (Math.pow(b[0] + 0.5 - cLat, 2) + Math.pow(b[1] + 0.5 - cLng, 2));
+      });
+    var waiting = tiles.map(function (t) { return tileInflight[t[0] + ':' + t[1]]; }).filter(Boolean);
+    if (onPartial && tiles.some(function (t) { return tileCache[t[0] + ':' + t[1]]; })) onPartial(collect(tiles));
+
+    // Trozos pequeños (≤ 4 casillas, ~2 km²): primero el centro de la pantalla
+    var chunks = [];
+    for (var i = 0; i < missing.length; i += 4) chunks.push(missing.slice(i, i + 4));
+    var failed = false;
+    var chain = Promise.resolve();
+    chunks.forEach(function (ch) {
+      chain = chain.then(function () {
+        return fetchChunk(ch).then(function () {
+          if (onPartial) onPartial(collect(tiles));
+        }, function () { failed = true; });
+      });
+    });
+    return Promise.all(waiting.map(function (w2) { return w2.catch(function () {}); }).concat([chain])).then(function () {
+      var list = collect(tiles);
+      if (failed && !list.length) throw new Error('overpass unavailable');
+      return { list: list, tooBig: false };
+    });
   }
 
   function collect(tiles) {

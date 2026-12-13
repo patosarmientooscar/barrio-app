@@ -16,8 +16,8 @@ window.BarrioApp.GPlaces = (function () {
   var TYPES = [
     'book_store', 'clothing_store', 'florist', 'gift_shop', 'bakery', 'cafe', 'shoe_store', 'jewelry_store',
     'furniture_store', 'home_goods_store', 'bicycle_store', 'pet_store', 'sporting_goods_store', 'market',
-    'liquor_store', 'hardware_store', 'store', 'coffee_shop', 'art_gallery', 'cosmetics_store', 'butcher_shop',
-    'grocery_store', 'electronics_store', 'toy_store', 'discount_store'
+    'liquor_store', 'hardware_store', 'store', 'coffee_shop', 'cosmetics_store', 'butcher_shop',
+    'grocery_store', 'toy_store'
   ];
 
   function enabled() {

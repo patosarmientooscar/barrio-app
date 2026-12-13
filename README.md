@@ -28,6 +28,10 @@ Once GitHub Pages is enabled in **Settings → Pages → Deploy from `main` / `/
 - **List sorted by distance** and a new **Open now** filter.
 - **Reels**: hand-held camera motion, tap to pause, hold to pause, double-tap to like, auto-advance. Add a real clip to any shop with `reel.video: 'assets/reels/<file>.mp4'` in `js/data.js`.
 
+### Visual identity
+
+Colours and type follow the project dossier: lilac `#F1D3EA`, mauve `#B593AE`, chocolate `#4B2A27`, coral `#F2735A`; Alfa Slab One for big titles, Figtree for the interface. For the Google map, create a Map ID and import `map-style-barrio.json` in Google Cloud → Map Styles (hides Google's business icons so chains stay muted and Barrio pins stand out).
+
 ### Google Maps mode (optional)
 
 Put a browser API key in `js/config.js` (Maps JavaScript API + Places API (New) enabled, restricted to your site) and the app switches to a Google map with Google shops, photos, ratings and opening hours. Leave the key empty to use OpenStreetMap. Daily per-browser limits live in the same file; set real quotas in Google Cloud too so you stay inside the free tier. If the key fails, the app falls back to OpenStreetMap automatically.

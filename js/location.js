@@ -285,6 +285,41 @@ window.BarrioApp = window.BarrioApp || {};
   app.normText = norm;
   app.localPlaces = function (q) { return localPlaces(q); };
 
+  // Parada de metro más cercana: "2 min de Metro Argüelles" (tono del dossier)
+  app.nearestMetro = function (pt) {
+    var best = null, bestD = Infinity;
+    LOCAL_PLACES.forEach(function (p) {
+      if (p[1] !== 'metro') return;
+      var d = distM(pt, [p[2], p[3]]);
+      if (d < bestD) { bestD = d; best = p[0]; }
+    });
+    if (!best || bestD > 1300) return null;
+    return { name: best, min: Math.max(1, Math.round(bestD / 78)) };
+  };
+  app.metroText = function (pt) {
+    var m = app.nearestMetro(pt);
+    if (!m) return '';
+    return app.t(m.min + ' min de Metro ' + m.name, m.min + ' min from Metro ' + m.name);
+  };
+
+  // Promos: activa ahora si está dentro de su franja
+  app.promoInfo = function (shop) {
+    var p = shop && shop.promo;
+    if (!p) return null;
+    var active = true;
+    if (p.from && p.to) {
+      var d = new Date(), cur = d.getHours() * 60 + d.getMinutes();
+      var f = p.from.split(':'), t = p.to.split(':');
+      active = cur >= (+f[0] * 60 + +f[1]) && cur < (+t[0] * 60 + +t[1]);
+    }
+    return {
+      type: p.type,
+      text: app.state.lang === 'es' ? p.es : p.en,
+      when: p.from ? p.from + '–' + p.to : '',
+      active: active
+    };
+  };
+
   var KIND_ORDER = { metro: 0, barrio: 1, calle: 2, lugar: 3 };
   var MADRID_BBOX = '-4.05,40.25,-3.45,40.65';
 
